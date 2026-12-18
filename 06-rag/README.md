@@ -4,7 +4,7 @@
 
 How to make an LLM answer from **your own documents**, by retrieving the right information first and generating the answer second.
 
-> **Status:** 📘 Concepts learned, evaluation added, two demos in [`demos`](demos/README.md) · full project next.
+> **Status:** 📘 Concepts learned, evaluation added, two demos in [`demos`](demos/README.md) · hybrid search, reranking and **multimodal RAG** added (sections 17 to 19).
 
 [← Back to all topics](../README.md)
 
@@ -25,6 +25,9 @@ How to make an LLM answer from **your own documents**, by retrieving the right i
 14. [Answer metrics: faithfulness, relevancy, context precision and recall](#14-answer-metrics-faithfulness-relevancy-context-precision-and-recall)
 15. [Evaluating with Ragas (and the wrong answer key trap)](#15-evaluating-with-ragas-and-the-wrong-answer-key-trap)
 16. [Full pipeline in code](#16-full-pipeline-in-code)
+17. [🔭 Hybrid search and reranking](#17--hybrid-search-and-reranking)
+18. [Multimodal RAG: text, tables, images and charts](#18-multimodal-rag-text-tables-images-and-charts)
+19. [Multimodal RAG: grounded answers and honest limits](#19-multimodal-rag-grounded-answers-and-honest-limits)
 
 ---
 
@@ -736,5 +739,172 @@ print([h.metadata for h in hits])   # sources: file + page
 **API key:** stored in a `.env` file as `OPENAI_API_KEY`, never in the code or on GitHub.
 
 **Demos:** runnable evaluation examples are in [`demos`](demos/README.md): retrieval metrics by hand (free) and a Ragas evaluation.
+
+---
+
+## 17. 🔭 Hybrid search and reranking
+
+**What it is**
+Two upgrades that fix common retrieval failures.
+- **Hybrid search:** combine **keyword search** (for example BM25, good at exact words, codes and names) with **vector search** (good at meaning).
+- **Reranking:** retrieve more candidates (say 20), then a stronger model (often a **cross-encoder**) re-scores each question-chunk pair and keeps the best few.
+
+**How it works**
+```mermaid
+flowchart LR
+    Q["Question"]:::box --> K["Keyword search (BM25)"]:::box
+    Q --> V["Vector search"]:::box
+    K --> F["Fuse results<br/>(e.g. reciprocal rank fusion)"]:::box
+    V --> F
+    F --> R["Reranker scores<br/>question + chunk together"]:::hi --> T["Top 3 to 5 chunks"]:::box --> L["LLM"]:::box
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+| Problem | Fix |
+|---|---|
+| Vector search misses exact terms like "HR-04.2" or an error code | Add keyword search (hybrid) |
+| The right chunk is retrieved but ranked 9th | Rerank a larger candidate set |
+| Too many similar chunks | Rerank, or diversify results |
+
+A **bi-encoder** (normal embeddings) encodes question and chunk separately, which is fast for searching millions of chunks. A **cross-encoder** reads question and chunk **together**, which is slower but more accurate, so it is used only on the short candidate list.
+
+**Example**
+"What does policy HR-04.2 say?" Vector search returns general remote-work chunks; keyword search finds the exact policy id; fusion puts it first.
+
+**Where it's used**
+Production RAG over policies, manuals, legal and technical documents with codes and ids.
+
+**Common mistake**
+Adding a reranker without measuring. Check Recall@k and MRR (section 13) before and after, and watch the added latency.
+
+**Interview questions**
+1. **Q:** What is hybrid search? **A:** Combining keyword (lexical) and vector (semantic) retrieval.
+2. **Q:** When does keyword search beat vector search? **A:** For exact terms: ids, codes, names, rare words.
+3. **Q:** What does a reranker do? **A:** Re-scores a candidate list more precisely and reorders it.
+4. **Q:** Bi-encoder vs cross-encoder? **A:** Bi-encoders embed separately (fast search); cross-encoders read the pair together (accurate, slower).
+5. **Q:** How do you know these upgrades helped? **A:** Compare retrieval metrics and answer quality on the same eval set.
+
+**In one line**
+Keywords plus meaning to find candidates, a reranker to put the best first.
+
+---
+
+## 18. Multimodal RAG: text, tables, images and charts
+
+**What it is**
+Real documents contain more than paragraphs: **tables, photos, technical images, graphs and charts**. Multimodal RAG retrieves and uses all of them, not only the text layer.
+
+**How it works**
+```mermaid
+flowchart TB
+    PDF["Any PDF"]:::box --> T["Text<br/>(per page)"]:::box
+    PDF --> TB["Tables<br/>(rows and columns)"]:::box
+    PDF --> IM["Embedded images<br/>(photos, charts, diagrams)"]:::box
+    IM --> VD["Vision model writes a<br/>structured description"]:::hi
+    T --> EU["Evidence units:<br/>one common format"]:::box
+    TB --> EU
+    VD --> EU
+    EU --> EM["Embeddings"]:::box --> VS[("Vector index")]:::box
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+The central idea is the **evidence unit**: every piece of content, whatever its type, becomes the same structure so one index can search it.
+
+```python
+evidence_unit = {
+    "id": "visual_page_5_image_1",
+    "page_number": 5,
+    "modality": "visual",                 # "text" | "table" | "visual"
+    "content": "Line chart: bearing temperature (°C) over 30 days; threshold line at 85 °C; ...",
+    "source": "embedded_pdf_image",
+    "metadata": {"image_path": "extracted_images/page_5_image_1.png"},
+}
+```
+| Content type | How it is extracted | How it becomes searchable text |
+|---|---|---|
+| Text | PDF text layer (for example PyMuPDF) | Page or chunk text |
+| Tables | Table extraction (for example pdfplumber) | Rows joined as `col | col | col` lines; keep the raw rows in metadata |
+| Images and charts | Extract embedded images | A **vision-capable LLM** describes what is visible: type, labels, units, values, trends, thresholds |
+
+**Two retrieval upgrades for multimodal content**
+- **Retrieve per modality:** take the top text, top table and top visual results separately, so tables and images are not crowded out by long text pages.
+- **Send the original image too:** at answer time, pass the retrieved image itself (not only its description) to a vision model, so it can check details the description missed.
+
+**Example**
+Question: "What was the bearing temperature and how does it compare with the normal range?" The answer needs a number from a table (page 2) and a threshold line from a chart (page 5). Text-only RAG misses the chart entirely.
+
+**Where it's used**
+Inspection and maintenance reports, financial reports with charts, medical documents with images, product manuals with diagrams.
+
+**Common mistake**
+Letting the vision model **guess**. Its prompt must say: describe only what is visible, keep numbers and units exactly, say "not visible" when something is missing, and never diagnose causes.
+
+**Interview questions**
+1. **Q:** What is multimodal RAG? **A:** RAG that retrieves and reasons over text, tables, images and charts, not only text.
+2. **Q:** What is an evidence unit? **A:** A common record format (id, page, modality, content, source, metadata) for every content type.
+3. **Q:** How are images made searchable? **A:** A vision model writes structured descriptions that are embedded like text.
+4. **Q:** Why retrieve per modality? **A:** So tables and visuals are not pushed out by long text chunks.
+5. **Q:** Main risk with image descriptions? **A:** The vision model inventing or misreading values.
+
+**In one line**
+Turn every table and image into an evidence unit, retrieve across all types, and show the model the original image when needed.
+
+---
+
+## 19. Multimodal RAG: grounded answers and honest limits
+
+**What it is**
+The answering step for multimodal evidence, with strict grounding rules, plus an honest view of what such a system can and cannot do.
+
+**How it works**
+```mermaid
+flowchart LR
+    Q["Question"]:::box --> R["Retrieve evidence units<br/>(text, table, visual)"]:::box --> C["Build context with<br/>page + modality labels"]:::box --> G["Vision LLM gets context<br/>+ original retrieved images"]:::hi --> A["Answer with page references<br/>+ sources list"]:::box
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+Grounding rules worth putting in the answer prompt:
+
+| Rule | Why |
+|---|---|
+| Answer only from the retrieved evidence and images | No outside guessing |
+| Do not calculate, interpolate or estimate values not shown | Charts invite "about 80" guesses |
+| Keep numbers, units, ids and names exactly | Small changes become wrong facts |
+| Keep each measurement tied to its page and component | Avoid mixing two images' numbers |
+| Separate "visible observation" from "documented finding" | An image may show a mark, not a confirmed defect |
+| No causes or diagnoses unless the document states them | Avoid invented explanations |
+| If missing, say "not available in the provided evidence" | Honest abstention |
+| Cite page numbers | Let readers verify |
+
+**Demo walkthrough (theory): an equipment inspection report**
+1. Build (or take) a PDF with a text summary, tables of readings, real inspection photos, and temperature and vibration charts.
+2. Extract text per page, tables with rows, and every embedded image to a folder.
+3. Ask a vision model to classify each image (chart, technical image, photo, diagram) and describe only visible facts.
+4. Create evidence units, embed them (for example with a small sentence-transformer model) and build a FAISS index with a metadata mapping.
+5. Retrieve per modality, build labelled context, send it plus the original images to the vision model, and print the answer with sources.
+6. Wrap it in a simple UI (for example Gradio): upload a PDF → process → ask questions.
+7. **Evaluate** with a small question set covering each modality and "not in the document" cases.
+8. An advanced variant adds **image embeddings** (for example CLIP) so images can be found by visual similarity, not only by their text descriptions.
+
+**Honest limitations of this design**
+- Descriptions are only as good as the vision model.
+- Duplicate evidence can appear (the same chart described twice).
+- Relationships between separate images are not inferred automatically.
+- Retrieval is semantic, not engineering-aware (it does not "understand" the machine).
+- Prediction tasks (for example, remaining useful life of a part) are outside what RAG does.
+- It is an assistant for reading documents, **not** an automated engineering approval system.
+
+**Common mistake**
+Hardcoding file paths from one computer into the pipeline. Take the PDF path as input (an upload or a command-line argument) so the system works for any document.
+
+**Interview questions**
+1. **Q:** Why send original images at answer time? **A:** The model can verify details that a text description may have missed.
+2. **Q:** Name two grounding rules for charts. **A:** Report only visible values; do not interpolate or estimate.
+3. **Q:** Why cite page numbers? **A:** Users can verify each claim quickly.
+4. **Q:** What should the system say when evidence is missing? **A:** That the information is not available in the provided evidence.
+5. **Q:** What can multimodal RAG not do by itself? **A:** Make predictions or engineering judgments beyond what the documents show.
+
+**In one line**
+Answer only from what the pages and pictures actually show, and say clearly what they don't.
 
 [← Back to all topics](../README.md)

@@ -17,6 +17,10 @@ How a real AI product is built in layers, and why good AI engineering means thin
 8. [Data ingestion and ETL](#8-data-ingestion-and-etl)
 9. [Orchestration: planning, routing, reflection](#9-orchestration-planning-routing-reflection)
 10. [Guardrails and human-in-the-loop](#10-guardrails-and-human-in-the-loop)
+11. [Choosing and customizing a model](#11-choosing-and-customizing-a-model)
+12. [Model evaluation and benchmarks](#12-model-evaluation-and-benchmarks)
+13. [Explainability, bias and fairness](#13-explainability-bias-and-fairness)
+14. [Data governance, versioning and lineage](#14-data-governance-versioning-and-lineage)
 
 ---
 
@@ -436,5 +440,191 @@ Relying only on the prompt ("please don't do X") as a guardrail. Important rules
 
 **In one line**
 Let AI move fast, but put rules and humans where mistakes are costly.
+
+---
+
+## 11. Choosing and customizing a model
+
+**What it is**
+The model layer decision: **which model** (closed or open) and **how to adapt it** (prompting, RAG or fine-tuning).
+
+**How it works**
+| | Closed models (used through an API) | Open-weight models (you can download and host) |
+|---|---|---|
+| Examples | GPT, Claude, Gemini families | Llama, Mistral, Qwen, Gemma families |
+| Strengths | Usually strongest, no infrastructure | Data control, customization, can run on-premises |
+| Weaknesses | Data leaves your system, per-token cost, provider changes | You run and secure it; quality varies by size |
+
+```mermaid
+flowchart LR
+    P["Prompting<br/>change instructions"]:::box --> R["RAG<br/>supply fresh knowledge"]:::box --> F["Fine-tuning<br/>change behavior"]:::hi
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+| Need | Use |
+|---|---|
+| Simple formatting or tone | Prompting |
+| Knowledge that changes often (prices, policies) | RAG |
+| Consistent behavior or style the model doesn't learn from prompts, with lots of examples | Fine-tuning |
+
+An easy picture: prompting is **telling** an employee what to do, RAG is giving them the **right files**, fine-tuning is **training** them for weeks.
+
+**Example**
+A support bot needs this week's return policy: RAG. It must always reply in a very specific brand voice across thousands of cases: maybe fine-tuning, after prompting is tried.
+
+**Where it's used**
+Every product decision about the model layer (more in [topic 06, RAG vs fine-tuning](../06-rag/README.md#8-rag-vs-fine-tuning)).
+
+**Common mistake**
+Fine-tuning to add facts. Facts change; fine-tuned facts go stale and are hard to cite. Use RAG for knowledge.
+
+**Interview questions**
+1. **Q:** Closed vs open-weight models? **A:** Closed are used via a provider's API; open-weight can be downloaded and self-hosted.
+2. **Q:** When use RAG instead of fine-tuning? **A:** When knowledge changes often or must be cited.
+3. **Q:** When consider fine-tuning? **A:** For stable behavior or format changes with plenty of good examples.
+4. **Q:** What should you try first? **A:** Prompting, then RAG, then fine-tuning.
+5. **Q:** Why might a bank choose an open model? **A:** To keep sensitive data on its own infrastructure.
+
+**In one line**
+Tell it (prompt), show it (RAG), or train it (fine-tune): in that order.
+
+---
+
+## 12. Model evaluation and benchmarks
+
+**What it is**
+Judging a model on more than "accuracy", and using **benchmarks** (standardized tests) to compare models fairly.
+
+**How it works**
+| Dimension | Question |
+|---|---|
+| Factual consistency | Does it stay true to the facts and sources? |
+| Fluency | Is the language clear and natural? |
+| Instruction adherence | Does it follow the requested format and rules? |
+| Bias and toxicity | Is it fair and safe? |
+| Latency and throughput | Is it fast enough, at our volume? |
+| Tool use | Does it call tools correctly? |
+
+| Benchmark | What it tests |
+|---|---|
+| MMLU | Knowledge across many school and professional subjects (multiple choice) |
+| HELM | A holistic framework: many scenarios and metrics (accuracy, robustness, fairness, efficiency) |
+| MT-Bench | Multi-turn conversation quality, judged by a strong LLM |
+| ToolBench | How well models use tools and APIs |
+
+```mermaid
+flowchart LR
+    B["Public benchmarks<br/>shortlist models"]:::box --> O["Your own eval set<br/>pick the model"]:::hi
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+
+**Example**
+Two models score similarly on MMLU, but on a company's own 50 support questions one follows the JSON format far more reliably. The company picks it.
+
+**Where it's used**
+Model selection and product reviews (full detail on building evals in [topic 11](../11-evals/README.md)).
+
+**Common mistake**
+Choosing by leaderboard rank alone. Benchmarks do not include your data, prompts or tools.
+
+**Interview questions**
+1. **Q:** Name four evaluation dimensions beyond accuracy. **A:** Fluency, instruction adherence, bias/toxicity, latency (also tool use, factual consistency).
+2. **Q:** What is a benchmark? **A:** A standardized test for comparing models fairly.
+3. **Q:** What does MMLU measure? **A:** Broad knowledge and reasoning across many subjects.
+4. **Q:** What does MT-Bench measure? **A:** Multi-turn conversation quality.
+5. **Q:** Why build your own eval set? **A:** Benchmarks don't reflect your specific task and data.
+
+**In one line**
+Benchmarks to shortlist, your own tests to decide.
+
+---
+
+## 13. Explainability, bias and fairness
+
+**What it is**
+- **Interpretability:** understanding how a model works inside (hard for large LLMs).
+- **Explainability:** giving understandable reasons for a specific output.
+- **Bias:** systematic unfairness, often learned from skewed data.
+
+**How it works**
+```mermaid
+flowchart LR
+    D["Decision"]:::box --> R["Reason"]:::box --> E["Evidence"]:::box --> T["Trust"]:::hi
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+| Where bias appears | How to reduce it |
+|---|---|
+| Training data that under-represents some groups | Diverse, representative data |
+| Prompts and examples that lean one way | Balanced examples |
+| Outputs that differ by name, gender, region | Test with paired inputs that differ only in those attributes |
+| Feedback loops that amplify early bias | Monitor outcomes by group over time |
+| Missing human review for high-impact decisions | Human oversight and appeal paths |
+
+**Example**
+An AI loan pre-screen rejects an applicant. "Not eligible" alone destroys trust and may hide bias. "Income proof missing; credit history under 6 months" gives a reason, evidence and a path forward (see [topic 13](../13-agentic-ux/README.md#6-explaining-decisions-without-exposing-raw-reasoning)).
+
+**Where it's used**
+Hiring, lending, insurance, healthcare, education: any decision affecting people.
+
+**Common mistake**
+Assuming an accurate model is fair. **A technically accurate model can still be unfair** to some groups.
+
+**Interview questions**
+1. **Q:** Interpretability vs explainability? **A:** Interpretability is understanding the model's internals; explainability is giving understandable reasons for outputs.
+2. **Q:** Where does model bias come from? **A:** Mostly from data, plus prompts, labels and feedback loops.
+3. **Q:** How do you test for bias? **A:** Compare outputs for inputs that differ only in sensitive attributes, and monitor outcomes by group.
+4. **Q:** Why explain AI decisions? **A:** Trust, the ability to correct errors, and fairness checks.
+5. **Q:** Can an accurate model be unfair? **A:** Yes.
+
+**In one line**
+Explain decisions with evidence, and test that accuracy is fair for everyone.
+
+---
+
+## 14. Data governance, versioning and lineage
+
+**What it is**
+Rules and records for the **data** behind AI systems: who owns it, where it lives, how long it is kept, which version was used, and where it came from.
+
+**How it works**
+| Pillar | Meaning | Example |
+|---|---|---|
+| Ownership and access | Who owns data and who may use it | Only HR can index salary documents |
+| Data residency | Where data is stored and processed | Customer data stays in India |
+| Data retention | How long data is kept | Chat logs deleted after 90 days |
+| Consent management | Users agreed to this use | Opt-in before using chats to improve the bot |
+
+**Versioning and lineage**
+- **Data versioning:** like saving versions of a Word document. You can see exactly which version of the knowledge base or training data a model used.
+- **Data lineage:** the path data took: source → cleaning → chunking → embedding → index. When an answer is wrong, lineage shows where the bad data entered.
+
+```mermaid
+flowchart LR
+    S["Source files<br/>v3"]:::box --> C["Clean + dedupe"]:::box --> K["Chunk"]:::box --> E["Embed"]:::box --> I[("Index v3.2")]:::hi
+    classDef box fill:#E3EAF5,stroke:#1E3A8A,color:#0B1F4D
+    classDef hi fill:#F5A524,stroke:#0B1F4D,color:#0B1F4D
+```
+**Data quality and cleansing:** remove duplicates, fix encodings, drop outdated versions, standardize formats, and check for missing values before indexing. Poor data quality is one of the most common causes of poor RAG answers.
+
+**Example**
+A policy bot quotes an old leave rule. Lineage shows the old PDF was never removed from the source folder, so it was re-indexed with the new one.
+
+**Where it's used**
+Every RAG system and any model trained or tuned on company data; regulated industries especially.
+
+**Common mistake**
+Indexing "everything in the shared drive" without ownership, freshness or access rules.
+
+**Interview questions**
+1. **Q:** Four pillars of data governance named here? **A:** Ownership/access, residency, retention, consent.
+2. **Q:** What is data lineage? **A:** A record of where data came from and how it was transformed.
+3. **Q:** Why version a knowledge base? **A:** To reproduce answers, compare changes and roll back.
+4. **Q:** Common data quality fixes? **A:** Deduplication, removing outdated documents, fixing encodings and formats.
+5. **Q:** Why does governance matter for RAG? **A:** The model can only be as correct, current and permitted as the data it retrieves.
+
+**In one line**
+Know whose data it is, where it lives, which version you used, and how it got there.
 
 [← Back to all topics](../README.md)
