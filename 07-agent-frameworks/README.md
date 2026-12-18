@@ -24,6 +24,7 @@ The main Python frameworks for building AI agents: what each one is, how it thin
 | [LangGraph](langgraph.md) | State, nodes, edges, conditional routing, reducers, parallel nodes, cycles, tool agent graph, checkpoints, human in the loop, retries, guardrails, subgraphs, A2A | [`langgraph_basics.py`](demos/langgraph_basics.py) (free), [`langgraph_tool_agent.py`](demos/langgraph_tool_agent.py) |
 | [CrewAI](crewai.md) | Flows vs crews, agents, tasks, kickoff and results, sequential vs hierarchical, tools, parallel tasks, context vs memory vs knowledge, guardrails, evaluation | [`crewai_team.py`](demos/crewai_team.py) |
 | [AutoGen](autogen.md) | Model client vs agent, AssistantAgent, tools and reflection, structured output, round robin, termination conditions, selector, swarm and handoffs, GraphFlow, human in the loop, code execution, memory and state, streaming and tokens, migration to Microsoft Agent Framework | Concepts only |
+| [Agent Memory and Context](memory.md) | Context window vs memory vs state, short-term and long-term memory, keep/summarize/forget, semantic, episodic and procedural memory, memory vs RAG, LangGraph checkpointer and store, memory lifecycle, legacy memory classes | Concepts only |
 
 **One example used throughout:** a skincare brand wants AI to research a trend, write a LinkedIn post, and check it before publishing.
 
