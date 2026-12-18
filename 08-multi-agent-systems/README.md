@@ -4,7 +4,7 @@
 
 How a system grows from **one search and one answer** into **agents that decide, retry and work as a team**: traditional RAG → agentic RAG → single agent → autonomous agent → multi-agent system.
 
-> **Status:** 📘 Part I: concepts and three runnable demos · Part II coming next.
+> **Status:** 📘 Part I: concepts and three runnable demos · 👉 [Part II: workflow patterns and teams](part-2.md) (serial, parallel and hybrid workflows, a role-based research team, agents across frameworks with A2A).
 
 👉 **Deep dive:** [A2A: Agent to Agent protocol](a2a.md), how independent agents discover each other, send tasks and return results.
 
