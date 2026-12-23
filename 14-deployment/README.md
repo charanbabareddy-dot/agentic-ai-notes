@@ -8,6 +8,8 @@ How an agent goes from "it works in my notebook" to a **service real users can d
 >
 > Sections marked **🔭 Beyond the basics** go further than a first introduction.
 
+**Hands-on first step:** [From Laptop to Live Link: Your First Deployment](first-deploy.md) covers Git, `.gitignore`, secrets, deploying a Streamlit app on a free host, smoke tests, logs and basic CI with GitHub Actions.
+
 [← Back to all topics](../README.md)
 
 ## Contents

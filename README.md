@@ -70,7 +70,7 @@ Every topic page ends with a **cheat sheet** for quick revision.
 | 11 | [Evaluating AI Agents](11-evals/README.md) | Datasets, evaluators, LLM-as-a-judge, datasets from user logs, LangSmith experiments, agent trajectory evals, evals in CI | 📘 |
 | 12 | [Observability and AgentOps](12-observability/README.md) | Logs, metrics, traces, structured events, LangSmith tracing, p95 latency, debugging loop, feedback, privacy in logs | 📘 |
 | 13 | [Agentic UX and Trust](13-agentic-ux/README.md) | Autonomy vs control, planned actions, confidence, decision factors, approve/edit/cancel/undo, error UX, ethics, design to code, travel agent walkthrough | 📘 |
-| 14 | [Deployment and LLMOps](14-deployment/README.md) | Readiness, architecture, FastAPI, Docker, serverless, scaling, Ollama, IaC, CI/CD, rollouts, deployment patterns | 📘 |
+| 14 | [Deployment and LLMOps](14-deployment/README.md) | Readiness, architecture, FastAPI, Docker, serverless, scaling, Ollama, IaC, CI/CD, rollouts, deployment patterns · [first deployment guide](14-deployment/first-deploy.md) | 📘 |
 | 15 | [Metrics, ROI and Go-to-Market](15-metrics-and-roi/README.md) | Agent OKRs, task success, cost per outcome, token cost, ROI and payback, A/B tests, pricing, Lean Canvas, GTM | 📘 |
 
 ### Stage 5 · Advanced
