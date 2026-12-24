@@ -86,6 +86,7 @@ Every topic page ends with a **cheat sheet** for quick revision.
 
 | Project | What it shows | Link |
 |---|---|---|
+| **MarketMind** (capstone project) | Four AI agents turn a short business brief into a go-to-market plan in Google Docs, with source links. Built twice, in n8n and in CrewAI, sharing one MCP server for web research | [Repo](https://github.com/charanbabareddy-dot/marketmind) · [Live demo video](https://youtu.be/WSJlt1nK6Co) |
 | Analyzing Customer Orders | Python data analysis of customer orders and buying patterns | _(add repo link)_ |
 | Text-Based Adventure Game | Python logic (variables, lists, loops, conditions, functions), built with GitHub Copilot | _(add repo link)_ |
 
