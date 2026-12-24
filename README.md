@@ -87,8 +87,8 @@ Every topic page ends with a **cheat sheet** for quick revision.
 | Project | What it shows | Link |
 |---|---|---|
 | **MarketMind** (capstone project) | Four AI agents turn a short business brief into a go-to-market plan in Google Docs, with source links. Built twice, in n8n and in CrewAI, sharing one MCP server for web research | [Repo](https://github.com/charanbabareddy-dot/marketmind) · [Live demo video](https://youtu.be/WSJlt1nK6Co) |
-| Analyzing Customer Orders | Python data analysis of customer orders and buying patterns | _(add repo link)_ |
-| Text-Based Adventure Game | Python logic (variables, lists, loops, conditions, functions), built with GitHub Copilot | _(add repo link)_ |
+| Analyzing Customer Orders | Python data analysis of customer orders and buying patterns | [Repo](https://github.com/charanbabareddy-dot/customer-orders-analysis.) |
+| Text-Based Adventure Game | Python logic (variables, lists, loops, conditions, functions), built with GitHub Copilot | [Repo](https://github.com/charanbabareddy-dot/python-adventure-game) |
 
 Learning demos: RAG evaluation in [06 · demos](06-rag/demos/README.md), LangChain, LangGraph and CrewAI in [07 · demos](07-agent-frameworks/demos/README.md), agentic RAG, tool calling and a supervisor team in [08 · demos](08-multi-agent-systems/demos/README.md).
 
@@ -105,4 +105,4 @@ Agent projects: [AI lead qualification agent (n8n)](https://github.com/charanbab
 
 **License:** notes and images are shared under [CC BY 4.0](LICENSE). You can reuse them with credit.
 
-**Author:** D. Charan Baba Reddy · _(add LinkedIn link)_
+**Author:** D. Charan Baba Reddy · [LinkedIn](https://www.linkedin.com/in/charan-baba-reddy-4643842b1)
